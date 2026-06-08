@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // User profile settings
+    match /users/{uid} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Friendships between players
+    match /friendships/{friendshipId} {
+      allow read, write: if request.auth != null && 
+        (request.auth.uid == resource.data.user1 || request.auth.uid == resource.data.user2 || 
+         request.auth.uid == request.resource.data.user1 || request.auth.uid == request.resource.data.user2);
+    }
+    
+    // Game challenges
+    match /challenges/{challengeId} {
+      allow read, write: if request.auth != null && 
+        (request.auth.uid == request.resource.data.hostUid || request.auth.uid == request.resource.data.guestUid ||
+         request.auth.uid == resource.data.hostUid || request.auth.uid == resource.data.guestUid);
+    }
+    
+    // Shared historic scoreboards
+    match /scores_summary/{scoreId} {
+      allow read, write: if request.auth != null && 
+        (request.auth.uid == resource.data.user1 || request.auth.uid == resource.data.user2 ||
+         request.auth.uid == request.resource.data.user1 || request.auth.uid == request.resource.data.user2);
+    }
+    
+    // Standard and UNO gameplay rooms
+    match /rooms/{roomCode} {
+      allow read, write: if true; // general public metadata
+
+      // Helper function: check if requester is the room host
+      function isRoomHost() {
+        return request.auth != null &&
+          request.auth.uid == get(/databases/$(database)/documents/rooms/$(roomCode)).data.hostUid;
+      }
+      
+      // Secure private player hands (Anti-cheat isolation)
+      // Players can read/write their own hand; the Host can read AND write any hand
+      // (host needs READ to execute card actions like Draw2/Draw4 on victims)
+      match /private_hands/{playerUid} {
+        allow read: if request.auth != null &&
+          (request.auth.uid == playerUid || isRoomHost());
+        allow write: if request.auth != null &&
+          (request.auth.uid == playerUid || isRoomHost());
+      }
+      
+      // Secure private deck state (only Host read/writes)
+      match /private_deck/{docId} {
+        allow read, write: if isRoomHost();
+      }
+    }
+  }
+}

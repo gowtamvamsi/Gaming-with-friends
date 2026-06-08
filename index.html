@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Play a beautiful, modern Tic Tac Toe game against an unbeatable smart AI or with friends online in real-time. Features glassmorphism, responsive grids, and cyber neon animations.">
+  <title>Cyber Tac Toe | Modern Neon Tic Tac Toe</title>
+  
+  <!-- Modern Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Background Ambient Glowing Blobs -->
+  <div class="ambient-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <!-- REACT APP MOUNT POINT -->
+  <div id="react-root"></div>
+
+  <!-- Static placeholders for vanilla JS initialization to prevent DOMContentLoaded errors -->
+  <div id="static-placeholders" style="display: none;">
+    <div id="auth-screen">
+      <button id="google-login-btn"></button>
+    </div>
+    <header>
+      <img id="user-avatar" src="">
+      <span id="user-display-name"></span>
+      <button id="logout-btn"></button>
+      <button id="sound-toggle">
+        <span class="sound-icon sound-on"></span>
+        <span class="sound-icon sound-off"></span>
+      </button>
+    </header>
+    <div id="social-screen">
+      <button id="tab-play-central"></button>
+      <button id="tab-friends"></button>
+      <button id="tab-search"></button>
+      <div id="panel-play-central">
+        <button id="start-ai-btn"></button>
+        <button id="start-pvp-btn"></button>
+        <button id="toggle-manual-lobby-btn"></button>
+        <div id="manual-lobby-controls" class="collapsed">
+          <button id="tab-create"></button>
+          <button id="tab-join"></button>
+          <div id="view-create">
+            <button id="create-room-btn"></button>
+            <div id="share-controls-container">
+              <span id="host-room-code"></span>
+              <button id="copy-link-btn"></button>
+              <div id="host-status-msg"></div>
+            </div>
+          </div>
+          <div id="view-join">
+            <input id="join-room-input">
+            <button id="join-room-btn"></button>
+          </div>
+        </div>
+        <button id="protocol-tictactoe-btn"></button>
+        <button id="protocol-uno-btn"></button>
+        <div id="tictactoe-modes-container"></div>
+        <div id="uno-modes-container" class="hidden">
+          <button id="create-uno-btn"></button>
+          <input id="join-uno-input">
+          <button id="join-uno-btn"></button>
+        </div>
+      </div>
+      <div id="panel-friends">
+        <div id="incoming-requests-container">
+          <div id="incoming-requests-list"></div>
+        </div>
+        <div id="active-friends-list"></div>
+        <div id="friends-empty-msg"></div>
+        <div id="outgoing-requests-container">
+          <div id="outgoing-requests-list"></div>
+        </div>
+      </div>
+      <div id="panel-search">
+        <input id="search-player-input">
+        <button id="search-player-btn"></button>
+        <div id="search-results-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER (Visible when logged in) -->
+  <main class="app-container hidden" id="main-app-content">
+
+    <!-- SECTION 2: GAME SCREEN -->
+    <section class="screen" id="game-screen">
+      
+      <!-- SCOREBOARD / METRICS -->
+      <div class="scoreboard">
+        <div class="score-card card-player-1" id="score-p1-card">
+          <div class="score-label" id="score-p1-name">PLAYER (X)</div>
+          <div class="score-value" id="score-p1">0</div>
+        </div>
+        <div class="score-card card-draws">
+          <div class="score-label">DRAWS</div>
+          <div class="score-value" id="score-draws">0</div>
+        </div>
+        <div class="score-card card-player-2" id="score-p2-card">
+          <div class="score-label" id="score-p2-name">COMPUTER (O)</div>
+          <div class="score-value" id="score-p2">0</div>
+        </div>
+      </div>
+
+      <!-- TURN STATUS BANNER -->
+      <div class="turn-banner" id="turn-banner">
+        <span class="turn-indicator-text" id="turn-text">YOUR TURN</span>
+        <div class="thinking-loader hidden" id="thinking-indicator">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <!-- ONLINE MICRO REACTIONS PANEL -->
+      <div class="reactions-panel hidden" id="reactions-panel">
+        <span class="reaction-label">TRANSMIT REACTION:</span>
+        <div class="reaction-triggers">
+          <button class="react-trigger-btn" data-emoji="🔥">🔥</button>
+          <button class="react-trigger-btn" data-emoji="⚡">⚡</button>
+          <button class="react-trigger-btn" data-emoji="😎">😎</button>
+          <button class="react-trigger-btn" data-emoji="😮">😮</button>
+          <button class="react-trigger-btn" data-emoji="😭">😭</button>
+          <button class="react-trigger-btn" data-emoji="👑">👑</button>
+        </div>
+      </div>
+
+      <!-- THE GRID BOARD & FLOATING EMOJI CANVAS -->
+      <div class="board-container">
+        <div class="board" id="board" aria-label="Tic Tac Toe Grid">
+          <button class="cell" data-index="0" aria-label="Cell 1"></button>
+          <button class="cell" data-index="1" aria-label="Cell 2"></button>
+          <button class="cell" data-index="2" aria-label="Cell 3"></button>
+          <button class="cell" data-index="3" aria-label="Cell 4"></button>
+          <button class="cell" data-index="4" aria-label="Cell 5"></button>
+          <button class="cell" data-index="5" aria-label="Cell 6"></button>
+          <button class="cell" data-index="6" aria-label="Cell 7"></button>
+          <button class="cell" data-index="7" aria-label="Cell 8"></button>
+          <button class="cell" data-index="8" aria-label="Cell 9"></button>
+        </div>
+
+        <!-- Winning Glow Line Overlay -->
+        <svg class="board-line-svg" id="board-line-svg" viewBox="0 0 300 300">
+          <line id="winning-line" x1="0" y1="0" x2="0" y2="0" stroke-linecap="round" />
+        </svg>
+
+        <!-- Floating Emojis Layer -->
+        <div class="floating-emoji-canvas" id="floating-emoji-canvas"></div>
+      </div>
+
+      <!-- CONTROL BUTTONS -->
+      <div class="controls-panel">
+        <button class="control-btn secondary-btn" id="restart-btn">
+          RESTART ROUND
+        </button>
+        <button class="control-btn danger-btn" id="end-session-btn" title="End game session and show statistics report">
+          END SESSION
+        </button>
+        <button class="control-btn danger-btn" id="reset-stats-btn" title="Reset all stats stored on device">
+          RESET METRICS
+        </button>
+        <button class="control-btn secondary-btn" id="menu-btn">
+          SOCIAL CENTRAL
+        </button>
+      </div>
+
+    </section>
+
+    <!-- SECTION 3: RESULT OVERLAY OVER MAIN BOARD -->
+    <div class="overlay-modal" id="result-overlay">
+      <div class="glass-card result-card">
+        <div class="result-badge-wrap">
+          <div class="trophy-container" id="result-icon-container">
+            <!-- Trophy SVG -->
+            <svg class="trophy-svg" viewBox="0 0 24 24" width="80" height="80">
+              <path fill="currentColor" d="M18,2H16V4H18V9C18,11.31 16.31,13.26 14,13.78V16H18A2,2 0 0,1 20,18V20H4V18A2,2 0 0,1 6,16H10V13.78C7.69,13.26 6,11.31 6,9V4H8V2H6A2,2 0 0,0 4,4V9C4,12.12 6.16,14.73 9,15.6V18H6V20H18V18H15V15.6C17.84,14.73 20,12.12 20,9V4A2,2 0 0,0 18,2M8,6V9C8,10.66 9.34,12 11,12V6H8M13,6V12C14.66,12 16,10.66 16,9V6H13Z" />
+            </svg>
+          </div>
+        </div>
+        <h2 class="result-header" id="result-title">VICTORY DETECTED</h2>
+        <p class="result-message" id="result-sub">You have outsmarted the central AI node.</p>
+        
+        <div class="result-actions">
+          <button class="primary-btn glow-btn" id="overlay-play-again">
+            NEXT ENGAGEMENT
+          </button>
+          <button class="secondary-btn" id="overlay-menu">
+            RETURN TO CENTRAL
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- OUTGOING CHALLENGE WAIT MODAL OVERLAY -->
+    <div class="overlay-modal" id="outgoing-challenge-modal">
+      <div class="glass-card result-card">
+        <div class="result-badge-wrap">
+          <div class="trophy-container draw">
+            <!-- Pulsing invite visual -->
+            <span class="connection-dot pulsing" style="width: 48px; height: 48px; display: block; border-radius: 50%;"></span>
+          </div>
+        </div>
+        <h2 class="result-header">TUNNELING TO FRIEND</h2>
+        <p class="result-message" id="outgoing-challenge-msg">Challenging friend to a cyber grid battle. Awaiting connection handshake...</p>
+        <button class="danger-btn" id="cancel-challenge-btn">ABORT CHALLENGE</button>
+      </div>
+    </div>
+
+    <!-- CONFIRM QUIT MODAL -->
+    <div class="overlay-modal" id="confirm-quit-modal">
+      <div class="glass-card result-card">
+        <div class="result-badge-wrap">
+          <div class="trophy-container defeat">
+            <!-- Pulsing danger icon -->
+            <span class="connection-dot pulsing" style="width: 48px; height: 48px; display: block; border-radius: 50%; background: var(--color-defeat);"></span>
+          </div>
+        </div>
+        <h2 class="result-header text-defeat">TERMINATE SESSION?</h2>
+        <p class="result-message">Are you sure you want to abandon this battle? Active connection grids will be disconnected.</p>
+        <div class="modal-buttons" style="display: flex; gap: 15px; width: 100%; justify-content: center; margin-top: 20px;">
+          <button class="control-btn danger-btn" id="quit-confirm-btn" style="flex: 1;">ABANDON BATTLE</button>
+          <button class="control-btn secondary-btn" id="quit-cancel-btn" style="flex: 1;">CONTINUE FIGHT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SESSION SUMMARY MODAL -->
+    <div class="overlay-modal" id="session-summary-modal">
+      <div class="glass-card result-card" style="max-width: 450px; width: 90%;">
+        <div class="result-badge-wrap">
+          <div class="trophy-container victory" style="font-size: 3rem;">
+            👑
+          </div>
+        </div>
+        <h2 class="result-header text-victory">SESSION REPORT</h2>
+        <p class="result-message" id="summary-mode-text" style="font-family: var(--font-display); font-size: 0.85rem; letter-spacing: 1px; color: var(--color-text-dim); margin-bottom: 20px;">MODE: ONLINE PLAY</p>
+        
+        <!-- Summary Tables -->
+        <div class="summary-stats-container" style="display: flex; flex-direction: column; gap: 20px; width: 100%; text-align: left; margin-bottom: 25px;">
+          
+          <!-- Current Session Scores -->
+          <div class="summary-block" style="background: rgba(255,255,255,0.03); border: 1px solid var(--color-border); border-radius: 12px; padding: 15px;">
+            <h3 style="font-family: var(--font-display); font-size: 0.75rem; letter-spacing: 1.5px; color: var(--color-x); margin: 0 0 10px 0; text-transform: uppercase;">CURRENT SESSION STATS</h3>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 10px;">
+              <div>
+                <div style="font-size: 0.65rem; color: var(--color-text-dim); text-transform: uppercase;">WINS</div>
+                <div id="session-wins" style="font-size: 1.5rem; font-weight: 700; color: #fff; font-family: var(--font-display);">0</div>
+              </div>
+              <div>
+                <div style="font-size: 0.65rem; color: var(--color-text-dim); text-transform: uppercase;">DRAWS</div>
+                <div id="session-draws" style="font-size: 1.5rem; font-weight: 700; color: #fff; font-family: var(--font-display);">0</div>
+              </div>
+              <div>
+                <div style="font-size: 0.65rem; color: var(--color-text-dim); text-transform: uppercase;">LOSSES</div>
+                <div id="session-losses" style="font-size: 1.5rem; font-weight: 700; color: #fff; font-family: var(--font-display);">0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Overall / Historic Scores -->
+          <div class="summary-block" style="background: rgba(255,255,255,0.03); border: 1px solid var(--color-border); border-radius: 12px; padding: 15px;">
+            <h3 style="font-family: var(--font-display); font-size: 0.75rem; letter-spacing: 1.5px; color: var(--color-o); margin: 0 0 10px 0; text-transform: uppercase;">OVERALL HISTORIC STATS</h3>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; gap: 10px;">
+              <div>
+                <div style="font-size: 0.65rem; color: var(--color-text-dim); text-transform: uppercase;">WINS</div>
+                <div id="overall-wins" style="font-size: 1.5rem; font-weight: 700; color: #fff; font-family: var(--font-display);">0</div>
+              </div>
+              <div>
+                <div style="font-size: 0.65rem; color: var(--color-text-dim); text-transform: uppercase;">DRAWS</div>
+                <div id="overall-draws" style="font-size: 1.5rem; font-weight: 700; color: #fff; font-family: var(--font-display);">0</div>
+              </div>
+              <div>
+                <div style="font-size: 0.65rem; color: var(--color-text-dim); text-transform: uppercase;">LOSSES</div>
+                <div id="overall-losses" style="font-size: 1.5rem; font-weight: 700; color: #fff; font-family: var(--font-display);">0</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SECTION 4: UNO LOBBY SCREEN -->
+    <section class="screen" id="uno-lobby-screen" style="display: none;">
+      <div class="glass-card social-card-padding" style="max-width: 600px; width: 90%; margin: 40px auto; text-align: center;">
+        <h2 class="section-title text-victory" style="margin-bottom: 5px;">UNO BATTLE LOBBY</h2>
+        <div class="room-code-wrapper" style="margin-bottom: 20px;">
+          <span class="code-lbl">ROOM CODE:</span>
+          <span class="code-num" id="uno-lobby-code" style="color: var(--color-x); letter-spacing: 2px;">------</span>
+        </div>
+        
+        <p style="color: var(--color-text-dim); font-size: 0.85rem; margin-bottom: 25px;">Share this code with your friends. The game requires **3 to 5 players** to connect before starting.</p>
+        
+        <!-- Connected Players Grid -->
+        <h3 style="font-family: var(--font-display); font-size: 0.75rem; letter-spacing: 1.5px; color: var(--color-text-dim); text-transform: uppercase; text-align: left; margin-bottom: 10px; padding-left: 10px;">CONNECTED COMBATANTS (<span id="uno-connected-count">0</span>/5)</h3>
+        
+        <div class="uno-lobby-players" id="uno-lobby-players-list" style="display: flex; flex-direction: column; gap: 12px; background: rgba(0,0,0,0.2); border: 1px solid var(--color-border); border-radius: 12px; padding: 15px; min-height: 150px; margin-bottom: 30px; justify-content: center;">
+          <!-- Populated dynamically with connected player cards -->
+        </div>
+
+        <div class="lobby-controls" style="display: flex; gap: 15px;">
+          <button class="primary-btn glow-btn disabled" id="uno-start-game-btn" style="flex: 2; opacity: 0.5; cursor: not-allowed;" disabled>START BATTLE</button>
+          <button class="secondary-btn" id="uno-exit-lobby-btn" style="flex: 1;">ABANDON LOBBY</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: UNO GAME SCREEN -->
+    <section class="screen" id="uno-game-screen">
+
+      <!-- ═══════════════ ROW 1: TOP BAR ═══════════════ -->
+      <div class="uno-topbar">
+        <!-- Left: Quit + Color pill -->
+        <div class="uno-topbar-left">
+          <button class="uno-quit-pill" id="uno-quit-btn">✕ QUIT</button>
+          <div class="uno-hud-pill" id="uno-color-pill">
+            <span class="pill-label">COLOR</span>
+            <span id="uno-hud-color" class="pill-value">—</span>
+          </div>
+          <div class="uno-hud-pill">
+            <span class="pill-label">TIMER</span>
+            <span id="uno-hud-timer" class="pill-value timer-value">30</span>
+          </div>
+        </div>
+
+        <!-- Center: YOUR TURN / NAME'S TURN banner -->
+        <div class="uno-turn-banner-wrap">
+          <div id="uno-turn-banner" class="waiting-turn">LOADING...</div>
+        </div>
+
+        <!-- Right: Turn order strip -->
+        <div class="uno-turn-order" id="uno-turn-order">
+          <!-- Rendered dynamically: P1 → P2 → P3 -->
+        </div>
+      </div>
+
+      <!-- ═══════════════ ROW 2: OPPONENTS ═══════════════ -->
+      <div class="uno-opponents-row" id="uno-opponents-list">
+        <!-- Opponent cards rendered dynamically -->
+      </div>
+
+      <!-- ═══════════════ ROW 3: CENTER TABLE ═══════════════ -->
+      <div class="uno-center-table">
+
+        <!-- Direction ring (decorative, behind piles) -->
+        <div class="uno-direction-ring" id="uno-direction-ring"></div>
+
+        <!-- Draw Pile -->
+        <div class="uno-pile-wrap">
+          <div class="uno-pile draw-pile" id="uno-draw-pile">
+            <span class="pile-label-inner">DRAW</span>
+          </div>
+          <span class="pile-caption">DRAW PILE</span>
+        </div>
+
+        <!-- Center info panel -->
+        <div class="uno-center-info">
+          <div class="uno-color-swatch" id="uno-color-swatch"></div>
+          <div class="uno-center-stat" id="uno-center-stat-color">—</div>
+          <div class="uno-center-direction" id="uno-center-direction">↻</div>
+        </div>
+
+        <!-- Discard Pile -->
+        <div class="uno-pile-wrap">
+          <div class="uno-pile discard-pile" id="uno-discard-pile">
+            <!-- Top card injected dynamically -->
+          </div>
+          <span class="pile-caption">DISCARD</span>
+        </div>
+
+      </div>
+
+      <!-- ═══════════════ ROW 4: ACTION BUTTONS ═══════════════ -->
+      <div class="uno-action-row">
+        <button class="uno-call-btn hidden" id="uno-call-btn">⚡ UNO!</button>
+        <button class="uno-catch-btn hidden" id="uno-catch-btn">🎯 CATCH!</button>
+      </div>
+
+      <!-- ═══════════════ ROW 5: YOUR HAND ═══════════════ -->
+      <div class="uno-hand-area">
+        <div class="uno-hand-label">YOUR HAND</div>
+        <div class="uno-hand-scroll" id="uno-local-hand">
+          <!-- Cards rendered dynamically -->
+        </div>
+      </div>
+
+    </section>
+
+
+
+
+
+  </main>
+
+  <!-- INCOMING CHALLENGE SLIDING TOAST ALERT BANNER -->
+  <div class="incoming-challenge-toast" id="incoming-challenge-toast">
+    <div class="toast-badge">🚨</div>
+    <div class="toast-content">
+      <h4 class="toast-title">GRID ATTACK DETECTED</h4>
+      <p class="toast-msg" id="incoming-challenge-msg-text">[NAME] has challenged you to a grid battle!</p>
+    </div>
+    <div class="toast-actions">
+      <button class="toast-btn accept-toast-btn" id="accept-challenge-btn">ACCEPT</button>
+      <button class="toast-btn decline-toast-btn" id="decline-challenge-btn">DECLINE</button>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <p>Handcrafted using pure HTML/CSS/JS. Secure Google Authentication & Multi-Peer Matchmaking.</p>
+  </footer>
+
+  <!-- Include App Styles -->
+  <link rel="stylesheet" href="styles.css?v=1.0.6">
+  
+  <!-- Load Firebase Compatibility Libraries from standard CDN (including Auth compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  
+  <!-- Core Logic Script -->
+  <script src="app.js?v=1.0.6"></script>
+  <script src="uno.js?v=1.0.6"></script>
+  
+  <!-- React Bundle Entry Point -->
+  <script type="module" src="/src/main.jsx"></script>
+
+</body>
+</html>
